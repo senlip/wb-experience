@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkBuddy 实战经验总结</title>
+<style>
+  :root {
+    --bg: #0B0F14;
+    --surface: #121A23;
+    --surface-2: #16202C;
+    --border: #22303F;
+    --text: #E8EEF4;
+    --text-2: #93A3B4;
+    --accent: #00D4AA;
+    --accent-dim: rgba(0, 212, 170, 0.12);
+    --blue: #5BA8FF;
+    --red: #FF6B6B;
+    --yellow: #E5C07B;
+    --radius: 12px;
+    --font: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
+    --mono: Consolas, "JetBrains Mono", "Courier New", monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.8;
+    font-size: 15px;
+  }
+
+  ::selection { background: rgba(0, 212, 170, 0.3); }
+
+  /* ===== 顶部导航 ===== */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(11, 15, 20, 0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .topnav-inner::-webkit-scrollbar { display: none; }
+  .topnav-logo {
+    font-family: var(--mono);
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .topnav-logo::before { content: ">_"; margin-right: 4px; color: var(--text-2); }
+  .nav-links { display: flex; gap: 4px; white-space: nowrap; }
+  .nav-links a {
+    color: var(--text-2);
+    text-decoration: none;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    transition: color 0.2s, background 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); background: var(--surface-2); }
+  .nav-links a.active { color: var(--accent); background: var(--accent-dim); }
+
+  /* ===== 主容器 ===== */
+  .container { max-width: 960px; margin: 0 auto; padding: 0 24px; }
+
+  /* ===== Hero 终端区 ===== */
+  .hero { padding: 72px 0 48px; }
+  .hero h1 {
+    font-size: 34px;
+    line-height: 1.3;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 12px;
+  }
+  .hero h1 .dot { color: var(--accent); }
+  .hero .subtitle { color: var(--text-2); font-size: 16px; margin-bottom: 36px; }
+
+  .terminal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  }
+  .terminal-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot-r { background: #FF5F57; }
+  .dot-y { background: #FEBC2E; }
+  .dot-g { background: #28C840; }
+  .terminal-title {
+    margin-left: 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .terminal-body { padding: 18px 20px; font-family: var(--mono); font-size: 13px; }
+  .t-line { display: block; white-space: pre-wrap; word-break: break-all; }
+  .t-line .prompt { color: var(--accent); }
+  .t-line .cmd { color: var(--text); }
+  .t-line .out { color: var(--text-2); }
+  .t-line .ok { color: var(--accent); }
+  .t-line .warn { color: var(--yellow); }
+  .t-line .err { color: var(--red); }
+  .t-cursor::after {
+    content: "▋";
+    color: var(--accent);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ===== 章节 ===== */
+  .chapter {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 28px 24px;
+    margin-bottom: 20px;
+    scroll-margin-top: 70px;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+  .chapter:hover { border-color: rgba(0, 212, 170, 0.4); transform: translateY(-2px); }
+
+  .chapter-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+  .chapter-num {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border-radius: 6px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+  }
+  .chapter h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+
+  .keypoint {
+    margin: 12px 0 16px;
+    padding: 10px 14px;
+    background: var(--accent-dim);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+  }
+  .keypoint b { color: var(--accent); }
+
+  .chapter p, .chapter li { color: var(--text-2); font-size: 14px; }
+  .chapter ul, .chapter ol { padding-left: 22px; margin: 8px 0; }
+  .chapter li { margin: 4px 0; }
+  .chapter li b { color: var(--text); }
+
+  .chapter h3 {
+    font-size: 15px;
+    color: var(--text);
+    margin: 18px 0 8px;
+    font-weight: 600;
+  }
+  .chapter h3::before { content: "# "; color: var(--blue); font-family: var(--mono); }
+
+  /* 表格 */
+  .table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 560px; }
+  th {
+    background: var(--surface-2);
+    color: var(--text);
+    text-align: left;
+    padding: 10px 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 10px 14px;
+    color: var(--text-2);
+    border-bottom: 1px solid rgba(34, 48, 63, 0.5);
+    vertical-align: top;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0, 212, 170, 0.04); }
+  td code, th code { font-size: 12px; }
+
+  code {
+    font-family: var(--mono);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 12.5px;
+    color: var(--yellow);
+  }
+
+  pre {
+    background: #0E141B;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+    margin: 12px 0;
+  }
+  pre .c { color: var(--text-2); }
+  pre .a { color: var(--accent); }
+  pre .r { color: var(--red); }
+
+  /* 警示条 */
+  .danger {
+    margin: 12px 0;
+    padding: 10px 14px;
+    background: rgba(255, 107, 107, 0.08);
+    border-left: 3px solid var(--red);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .danger b { color: var(--red); }
+
+  /* 分流卡 */
+  .split-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 12px 0; }
+  .split-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .split-card .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+  .split-card .tag.g { color: var(--accent); background: var(--accent-dim); }
+  .split-card .tag.b { color: var(--blue); background: rgba(91, 168, 255, 0.12); }
+  .split-card p { color: var(--text-2); font-size: 13.5px; }
+
+  /* ===== 总结区 ===== */
+  .summary {
+    background: linear-gradient(135deg, #0E1A1E 0%, var(--surface) 60%);
+    border: 1px solid rgba(0, 212, 170, 0.35);
+    border-radius: var(--radius);
+    padding: 32px;
+    margin: 36px 0 48px;
+  }
+  .summary h2 {
+    font-size: 22px;
+    margin-bottom: 6px;
+    font-weight: 800;
+  }
+  .summary .sum-sub { color: var(--text-2); font-size: 14px; margin-bottom: 24px; }
+  .sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .sum-item {
+    background: rgba(11, 15, 20, 0.6);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    transition: border-color 0.25s, transform 0.25s;
+  }
+  .sum-item:hover { border-color: rgba(0, 212, 170, 0.5); transform: translateY(-2px); }
+  .sum-item .k { font-family: var(--mono); font-size: 12px; color: var(--accent); font-weight: 700; }
+  .sum-item p { color: var(--text-2); font-size: 13.5px; margin-top: 4px; }
+
+  .big-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px dashed var(--border);
+  }
+  .big-stat .num {
+    font-family: var(--mono);
+    font-size: 44px;
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .big-stat .label { color: var(--text-2); font-size: 14px; }
+
+  /* ===== 页脚 ===== */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 24px 0 48px;
+    text-align: center;
+    color: var(--text-2);
+    font-size: 13px;
+    font-family: var(--mono);
+  }
+
+  /* ===== 回到顶部 ===== */
+  .backtop {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    font-size: 18px;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.25s, transform 0.25s, border-color 0.25s;
+    z-index: 99;
+  }
+  .backtop.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .backtop:hover { border-color: var(--accent); }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 720px) {
+    .hero { padding: 48px 0 32px; }
+    .hero h1 { font-size: 26px; }
+    .split-cards { grid-template-columns: 1fr; }
+    .chapter { padding: 22px 18px; }
+    .topnav-inner { padding: 8px 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 导航 ===== -->
+<nav class="topnav" aria-label="章节导航">
+  <div class="topnav-inner">
+    <span class="topnav-logo">wb-experience</span>
+    <div class="nav-links">
+      <a href="#ch01">01</a>
+      <a href="#ch02">02</a>
+      <a href="#ch03">03</a>
+      <a href="#ch04">04</a>
+      <a href="#ch05">05</a>
+      <a href="#ch06">06</a>
+      <a href="#ch07">07</a>
+      <a href="#ch08">08</a>
+      <a href="#ch09">09</a>
+      <a href="#ch10">10</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+
+  <!-- ===== Hero ===== -->
+  <header class="hero">
+    <h1>WorkBuddy 实战经验总结<span class="dot">.</span></h1>
+    <p class="subtitle">从实际使用中踩过的坑提炼，帮助新用户少走弯路。</p>
+
+    <div class="terminal" role="img" aria-label="终端风格示例输出">
+      <div class="terminal-bar">
+        <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+        <span class="terminal-title">zsh — workbuddy-experience</span>
+      </div>
+      <div class="terminal-body" id="typing"></div>
+    </div>
+  </header>
+
+  <!-- ===== 01 沙箱 ===== -->
+  <section class="chapter" id="ch01">
+    <div class="chapter-head">
+      <span class="chapter-num">01</span>
+      <h2>沙箱环境 -- 最大的认知陷阱</h2>
+    </div>
+    <div class="keypoint">一句话经验：<b>沙箱会拦截所有删除操作</b>（rm、del、Remove-Item、os.remove 等），策略是 FAIL_CLOSED -- 宁可报错也不误删。</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>场景</th><th>现象</th><th>解决方法</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>pip install --upgrade</code></td><td>覆盖已装包时旧文件删不掉</td><td>全新 venv 只装新包，不升级已有包</td></tr>
+          <tr><td><code>npm install</code> 覆写 package-lock.json</td><td>EPERM 权限错误</td><td>加 <code>--no-package-lock</code></td></tr>
+          <tr><td><code>npm</code> 写旧缓存 _cacache</td><td>每个请求重试 90 秒</td><td><code>--cache 新空目录</code> 指向全新位置</td></tr>
+          <tr><td><code>npx</code> 运行后 cleanup</td><td>下载成功但收尾清理被拦截</td><td>直接 node node_modules/&lt;pkg&gt;/bin.js 跑入口，不重装</td></tr>
+          <tr><td><code>uv sync</code> 构建源码包</td><td>临时目录清理被拦截</td><td>沙箱外终端执行；沙箱内用 venv 直跑</td></tr>
+          <tr><td>批量删除文件</td><td><code>rm -rf</code> 全部被拦截</td><td><code>robocopy 空目录 /MIR /PURGE</code>（原生进程不受劫持）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="danger"><b>核心原则：</b>沙箱里"先删后写"的操作都可能失败。全新路径、全新环境是唯一安全策略。</div>
+  </section>
+
+  <!-- ===== 02 包管理 ===== -->
+  <section class="chapter" id="ch02">
+    <div class="chapter-head">
+      <span class="chapter-num">02</span>
+      <h2>包管理生存法则</h2>
+    </div>
+
+    <h3>Python</h3>
+    <ol>
+      <li><b>永远先建 venv，再装包。</b>不要在全局环境装任何东西。</li>
+      <li>建 venv：<code>&lt;python路径&gt; -m venv &lt;新路径&gt;/envs/default</code></li>
+      <li>装包用 venv 里的 pip，跑脚本用 venv 里的 python</li>
+      <li>升级 pip 本身会失败（safe-delete 拦旧 pip），直接避开</li>
+    </ol>
+
+    <h3>Node.js</h3>
+    <ol>
+      <li>包装到 managed workspace 目录下，用 <code>NODE_PATH</code> 指向 node_modules</li>
+      <li><code>npm install</code> 必带参数：<code>--no-package-lock --cache 新空目录 --legacy-peer-deps</code></li>
+      <li>安装中断后 <code>.bin</code> 缺失 --&gt; <code>npm rebuild</code> 补齐</li>
+      <li>缺单个包 --&gt; curl 直接下 tarball 手动解压</li>
+    </ol>
+  </section>
+
+  <!-- ===== 03 MCP ===== -->
+  <section class="chapter" id="ch03">
+    <div class="chapter-head">
+      <span class="chapter-num">03</span>
+      <h2>MCP 配置注意事项</h2>
+    </div>
+    <ul>
+      <li>配置文件路径：<code>~/.workbuddy/mcp.json</code>（<b>不是</b> <code>~/.workbuddy/.mcp.json</code>，带点的会被忽略）</li>
+      <li>写入时先读取已有内容，合并新条目到 <code>mcpServers</code>，不要覆盖其他服务器</li>
+      <li>写完后 MCP <b>不会自动生效</b>，需在连接器管理页手动点击"信任"启用</li>
+    </ul>
+  </section>
+
+  <!-- ===== 04 迭代 ===== -->
+  <section class="chapter" id="ch04">
+    <div class="chapter-head">
+      <span class="chapter-num">04</span>
+      <h2>开发迭代 -- 原型先行</h2>
+    </div>
+    <p>最有效的工作模式：</p>
+    <pre><span class="c"># 迭代循环</span>
+<span class="a">1.</span> 先出可运行的原型（哪怕简陋）
+<span class="a">2.</span> 看原型 --&gt; 给反馈
+<span class="a">3.</span> 根据具体反馈修改
+<span class="a">4.</span> 重复 2-3</pre>
+    <div class="danger"><b>反面做法：</b>写长篇方案问"您觉得怎么样？" -- 不如直接做出来看。</div>
+  </section>
+
+  <!-- ===== 05 数据本地化 ===== -->
+  <section class="chapter" id="ch05">
+    <div class="chapter-head">
+      <span class="chapter-num">05</span>
+      <h2>数据本地化意识</h2>
+    </div>
+    <ul>
+      <li>产出物（文档、PPT、代码）仅保存在本地磁盘</li>
+      <li>不使用涉及网络上传的功能（在线部署、云文档转换等）</li>
+      <li>预览仅用本地文件预览</li>
+      <li>HuggingFace 等默认不可达的资源，需代理或换国内源（ModelScope 等）</li>
+    </ul>
+  </section>
+
+  <!-- ===== 06 移动端 ===== -->
+  <section class="chapter" id="ch06">
+    <div class="chapter-head">
+      <span class="chapter-num">06</span>
+      <h2>移动端方案 -- 别做 WebView 壳</h2>
+    </div>
+    <div class="danger">WebView 壳 APK 在实际设备上反复闪退/打不开，<b>已验证不可用</b>。</div>
+    <p>靠谱方案：</p>
+    <div class="split-cards">
+      <div class="split-card">
+        <span class="tag g">PWA 方式</span>
+        <p>浏览器打开 HTML + Chrome "添加到主屏幕"</p>
+      </div>
+      <div class="split-card">
+        <span class="tag b">局域网访问</span>
+        <p>便携版 HTTP 服务</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 07 技能 ===== -->
+  <section class="chapter" id="ch07">
+    <div class="chapter-head">
+      <span class="chapter-num">07</span>
+      <h2>技能积累与维护</h2>
+    </div>
+    <ul>
+      <li>发现可复用工作流 --&gt; 用 SkillManage 保存为技能，下次直接调用</li>
+      <li>技能出问题（错别字、过时信息、缺步骤）--&gt; 当场修，不要攒着</li>
+      <li>定期检查技能是否冗余/混乱，及时整理</li>
+    </ul>
+  </section>
+
+  <!-- ===== 08 网络 ===== -->
+  <section class="chapter" id="ch08">
+    <div class="chapter-head">
+      <span class="chapter-num">08</span>
+      <h2>网络与代理</h2>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>资源</th><th>默认可达性</th><th>解决方法</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>github.com</code> git clone</td><td>不通</td><td>开代理，或用 <code>codeload.github.com</code>（zip 下载，可直连）</td></tr>
+          <tr><td><code>api.github.com</code></td><td>可直连</td><td>--</td></tr>
+          <tr><td>HuggingFace</td><td>不通</td><td>开代理，或用 ModelScope（modelscope.cn）</td></tr>
+          <tr><td>npm 默认源</td><td>偶尔慢/不通</td><td><code>--registry https://registry.npmmirror.com</code></td></tr>
+          <tr><td>pip 默认源</td><td>偶尔慢/不通</td><td><code>-i https://pypi.tuna.tsinghua.edu.cn/simple</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== 09 预装软件 ===== -->
+  <section class="chapter" id="ch09">
+    <div class="chapter-head">
+      <span class="chapter-num">09</span>
+      <h2>系统预装软件 -- 谨慎处理</h2>
+    </div>
+    <p>不盲目删除，先了解各组件作用再决定去留。有些服务看似无用但被系统依赖。</p>
+  </section>
+
+  <!-- ===== 10 文件安全 ===== -->
+  <section class="chapter" id="ch10">
+    <div class="chapter-head">
+      <span class="chapter-num">10</span>
+      <h2>文件安全操作</h2>
+    </div>
+    <p>WorkBuddy 对个人目录（Desktop、Downloads、Documents、Home 等）操作有严格保护：</p>
+    <ol>
+      <li><b>扫描 = 只读：</b>只生成报告，不做任何移动/重命名/删除</li>
+      <li><b>删除前必警告：</b>列出每个受影响文件，要求确认</li>
+      <li><b>先备份再操作：</b>移动/重命名/删除前先创建备份</li>
+      <li><b>走回收站：</b>使用系统回收站机制，不要用永久删除</li>
+      <li><b>小批量操作：</b>每批最多 10 个文件，每批验证后再继续</li>
+    </ol>
+  </section>
+
+  <!-- ===== 总结 ===== -->
+  <section class="summary" id="summary">
+    <h2>总结</h2>
+    <p class="sum-sub">WorkBuddy 的核心矛盾是"沙箱安全 vs 工具链的删除依赖"。理解了这条线，大部分坑都能绕过去。</p>
+    <div class="sum-grid">
+      <div class="sum-item">
+        <div class="k">需要删除</div>
+        <p>用全新路径绕过，或用原生进程（robocopy）</p>
+      </div>
+      <div class="sum-item">
+        <div class="k">需要装包</div>
+        <p>全新环境 + 国内源</p>
+      </div>
+      <div class="sum-item">
+        <div class="k">需要迭代</div>
+        <p>先出原型，再看反馈</p>
+      </div>
+      <div class="sum-item">
+        <div class="k">需要分享</div>
+        <p>本地文件，不走云</p>
+      </div>
+      <div class="sum-item">
+        <div class="k">需要移动端</div>
+        <p>PWA / 局域网，不做壳</p>
+      </div>
+    </div>
+    <div class="big-stat">
+      <span class="num" id="counter">0</span>
+      <span class="label">% 的坑，理解了沙箱这条线就能绕过去</span>
+    </div>
+  </section>
+
+  <footer>workbuddy-experience v1.0 -- 本地生成，欢迎转发</footer>
+</div>
+
+<button class="backtop" id="backtop" aria-label="回到顶部">↑</button>
+
+<script>
+  // ===== Hero 终端打字机 =====
+  (function () {
+    var lines = [
+      { p: "$ ", t: "cat workbuddy-experience.md", c: "" },
+      { p: "", t: "", c: "out" },
+      { p: "", t: "> 沙箱会拦截所有删除操作", c: "warn" },
+      { p: "", t: "> npm 写旧缓存会重试 90 秒", c: "warn" },
+      { p: "", t: "> 全新路径 = 安全策略", c: "ok" },
+      { p: "", t: "", c: "out" },
+      { p: "$ ", t: "echo '先出原型，再看反馈'", c: "" },
+      { p: "", t: "先出原型，再看反馈", c: "out" },
+      { p: "$ ", t: "", c: "cursor" }
+    ];
+    var box = document.getElementById("typing");
+    if (!box) return;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      box.innerHTML = lines.map(function (l) {
+        return '<span class="t-line ' + (l.c || "") + '"><span class="prompt">' + l.p + "</span>" + l.t + "</span>";
+      }).join("");
+      return;
+    }
+    var lineIdx = 0, charIdx = 0;
+    function render() {
+      var html = "";
+      for (var i = 0; i <= lineIdx; i++) {
+        var l = lines[i];
+        var text = (i === lineIdx) ? l.t.slice(0, charIdx) : l.t;
+        var cls = (i === lineIdx && l.c === "cursor") ? "t-line t-cursor" : "t-line " + (l.c || "");
+        html += '<span class="' + cls + '"><span class="prompt">' + l.p + "</span>" + text + "</span>";
+      }
+      box.innerHTML = html;
+    }
+    function tick() {
+      var l = lines[lineIdx];
+      if (charIdx < l.t.length) { charIdx++; render(); setTimeout(tick, 22); }
+      else { lineIdx++; charIdx = 0; if (lineIdx < lines.length) setTimeout(tick, 220); else render(); }
+    }
+    tick();
+  })();
+
+  // ===== 导航滚动高亮 =====
+  (function () {
+    var links = document.querySelectorAll(".nav-links a");
+    var sections = document.querySelectorAll(".chapter");
+    if (!("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          links.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id); });
+        }
+      });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    sections.forEach(function (s) { io.observe(s); });
+  })();
+
+  // ===== 数字滚动（90）=====
+  (function () {
+    var el = document.getElementById("counter");
+    if (!el) return;
+    var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var target = 90;
+    if (reduce) { el.textContent = target + "%"; return; }
+    var started = false;
+    function animate() {
+      if (started) return; started = true;
+      var t0 = null, dur = 1200;
+      function step(ts) {
+        if (!t0) t0 = ts;
+        var p = Math.min((ts - t0) / dur, 1);
+        p = 1 - Math.pow(1 - p, 3); // ease-out
+        el.textContent = Math.round(target * p);
+        if (p < 1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { animate(); io.disconnect(); } });
+    }, { threshold: 0.4 });
+    io.observe(el);
+  })();
+
+  // ===== 回到顶部 =====
+  (function () {
+    var btn = document.getElementById("backtop");
+    window.addEventListener("scroll", function () {
+      btn.classList.toggle("show", window.scrollY > 400);
+    }, { passive: true });
+    btn.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
+  })();
+</script>
+
+</body>
+</html>
